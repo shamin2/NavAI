@@ -1,0 +1,171 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.assistant {
+  @include panel;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+
+  > :first-child,
+  > :nth-child(2),
+  > form {
+    flex-shrink: 0;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    svg {
+      color: $primary;
+    }
+
+    h3 {
+      font-size: 17px;
+      font-weight: 600;
+    }
+  }
+
+  .content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    display: flex;
+    flex-direction: column;
+
+    .welcome {
+      @include flex-center;
+      flex: 1 0 auto;
+      flex-direction: column;
+      gap: 12px;
+      text-align: center;
+      padding: 20px 4px;
+
+      .welcomeIcon {
+        @include flex-center;
+        width: 60px;
+        height: 60px;
+        background: $primary-light;
+        color: $primary;
+        border-radius: 16px;
+        margin-bottom: 8px;
+      }
+
+      h3 {
+        font-size: 18px;
+        font-weight: 600;
+      }
+
+      p {
+        color: $text-muted;
+        font-size: 13px;
+        line-height: 1.7;
+        max-width: 270px;
+      }
+
+      .suggestions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+        margin-top: 12px;
+
+        button {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 12px;
+          background: $surface-hover;
+          border: 1px solid $border;
+          border-radius: 8px;
+          color: $text-secondary;
+          text-align: left;
+          font-size: 12px;
+          line-height: 1.5;
+          transition: background $transition, border-color $transition;
+
+          svg {
+            color: $primary;
+            flex-shrink: 0;
+          }
+
+          &:hover {
+            background: $primary-light;
+            border-color: $primary;
+            color: $text-primary;
+          }
+        }
+      }
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      margin-top: 14px;
+      background: $primary-light;
+      border-radius: 10px;
+      flex-shrink: 0;
+
+      svg {
+        color: $primary;
+        flex-shrink: 0;
+        animation: spin 1s linear infinite;
+
+        @media (prefers-reduced-motion: reduce) {
+          animation: none;
+        }
+      }
+
+      h4 {
+        color: $primary;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      p {
+        color: $text-secondary;
+        font-size: 11px;
+        line-height: 1.5;
+        margin-top: 4px;
+      }
+    }
+
+    .error {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px;
+      margin-top: 14px;
+      background: rgba($error, 0.08);
+      border: 1px solid rgba($error, 0.25);
+      border-radius: 8px;
+      color: $error;
+      flex-shrink: 0;
+
+      svg {
+        flex-shrink: 0;
+      }
+
+      p {
+        font-size: 12px;
+        line-height: 1.6;
+      }
+    }
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

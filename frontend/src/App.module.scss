@@ -1,0 +1,34 @@
+@use "./styles/variables" as *;
+
+.app {
+  min-height: 100dvh;
+  background: $background;
+}
+
+.main {
+  margin-left: $sidebar-width;
+  min-width: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+
+  > header {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 800px) {
+  .main {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 600px) {
+  .main {
+    margin-left: 0;
+    padding-bottom: 64px;
+  }
+}

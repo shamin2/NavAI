@@ -1,0 +1,33 @@
+@use "variables" as *;
+
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin panel {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius;
+}
+
+@mixin primary-button {
+  @include flex-center;
+  gap: 8px;
+  background: $primary;
+  color: $primary-text;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-weight: 600;
+  transition: background $transition;
+
+  &:hover:not(:disabled) {
+    background: $primary-hover;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}

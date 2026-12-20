@@ -1,0 +1,201 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: calc(100% - 32px);
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  background: $surface;
+  color: $text-primary;
+  border: 1px solid $border;
+  border-radius: 16px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+  overflow-y: auto;
+
+  &.danger {
+    --modal-accent: #{$error};
+    --modal-icon-background: #{rgba($error, 0.12)};
+    --modal-button: #dc2626;
+    --modal-button-hover: #b91c1c;
+    --modal-button-text: #ffffff;
+  }
+
+  &.primary {
+    --modal-accent: #{$primary};
+    --modal-icon-background: #{$primary-light};
+    --modal-button: #{$primary};
+    --modal-button-hover: #{$primary-hover};
+    --modal-button-text: #{$primary-text};
+  }
+
+  &[open] {
+    animation: appear 0.2s ease;
+  }
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px;
+
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+
+      .icon {
+        @include flex-center;
+        width: 48px;
+        height: 48px;
+        background: var(--modal-icon-background);
+        color: var(--modal-accent);
+        border-radius: 12px;
+      }
+
+      .close {
+        @include flex-center;
+        width: 32px;
+        height: 32px;
+        background: transparent;
+        color: $text-muted;
+        border: none;
+        border-radius: 8px;
+        transition: $transition;
+
+        &:hover {
+          background: $surface-hover;
+          color: $text-primary;
+        }
+
+        &:disabled {
+          opacity: 0.5;
+        }
+      }
+    }
+
+    .heading {
+      h2 {
+        font-size: 22px;
+        font-weight: 600;
+        margin-bottom: 10px;
+        letter-spacing: -0.5px;
+      }
+
+      p {
+        color: $text-secondary;
+        font-size: 13px;
+        line-height: 1.7;
+      }
+    }
+
+    .item {
+      padding: 14px;
+      background: $background;
+      border: 1px solid $border;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+
+      strong {
+        color: $text-primary;
+        font-size: 13px;
+        font-weight: 500;
+      }
+    }
+
+    .error {
+      padding: 12px;
+      background: rgba($error, 0.08);
+      color: $error;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+
+      button {
+        @include flex-center;
+        flex: 1;
+        gap: 8px;
+        padding: 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        transition: $transition;
+
+        &:disabled {
+          opacity: 0.5;
+        }
+
+        &.cancel {
+          background: $surface-light;
+          color: $text-primary;
+          border: 1px solid $border;
+
+          &:hover:not(:disabled) {
+            background: $surface-hover;
+          }
+        }
+
+        &.confirm {
+          background: var(--modal-button);
+          color: var(--modal-button-text);
+          border: 1px solid transparent;
+
+          &:hover:not(:disabled) {
+            background: var(--modal-button-hover);
+          }
+        }
+
+        .spinner {
+          animation: spin 1s linear infinite;
+        }
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[open] {
+      animation: none;
+    }
+
+    .content {
+      .actions {
+        button {
+          .spinner {
+            animation: none;
+          }
+        }
+      }
+    }
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,198 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.page {
+  padding: 0 28px 28px;
+
+  .heading {
+    margin-bottom: 24px;
+
+    h2 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    p {
+      color: $text-secondary;
+    }
+  }
+
+  .empty {
+    @include panel;
+    @include flex-center;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 350px;
+    text-align: center;
+    padding: 24px;
+
+    svg {
+      color: $primary;
+    }
+
+    p {
+      color: $text-muted;
+    }
+
+    .spinner {
+      animation: spin 1s linear infinite;
+    }
+  }
+
+  .trips {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+    gap: 16px;
+    align-items: start;
+
+    .trip {
+      @include panel;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+
+      .tripHeader {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+
+        .tripIcon {
+          @include flex-center;
+          width: 44px;
+          height: 44px;
+          flex-shrink: 0;
+          border-radius: 10px;
+          background: $primary-light;
+          color: $primary;
+        }
+
+        .tripTitle {
+          flex: 1;
+          min-width: 0;
+          overflow-wrap: anywhere;
+
+          h3 {
+            font-size: 15px;
+            font-weight: 600;
+          }
+
+          p {
+            color: $text-muted;
+            font-size: 11px;
+            margin-top: 5px;
+          }
+        }
+
+        .status {
+          padding: 5px 8px;
+          background: $surface-light;
+          color: $text-secondary;
+          border-radius: 6px;
+          font-size: 10px;
+          text-transform: capitalize;
+        }
+      }
+
+      .statistics {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+
+        span {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          color: $text-secondary;
+          font-size: 12px;
+
+          svg {
+            color: $primary;
+          }
+        }
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+
+        button {
+          @include flex-center;
+          flex: 1;
+          gap: 7px;
+          padding: 10px;
+          background: $surface-hover;
+          color: $text-secondary;
+          border: 1px solid $border;
+          border-radius: 8px;
+          font-size: 12px;
+
+          &:hover {
+            color: $text-primary;
+          }
+
+          &:disabled {
+            opacity: 0.5;
+          }
+
+          &.delete {
+            color: $error;
+          }
+        }
+      }
+
+      .details {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding-top: 16px;
+        border-top: 1px solid $border;
+
+        > div {
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+
+          svg {
+            color: $primary;
+            flex-shrink: 0;
+          }
+
+          section {
+            min-width: 0;
+            overflow-wrap: anywhere;
+
+            small {
+              color: $text-muted;
+              font-size: 11px;
+            }
+
+            p {
+              color: $text-secondary;
+              font-size: 12px;
+              line-height: 1.6;
+              margin-top: 5px;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  .error {
+    color: $error;
+    padding: 12px 0;
+    font-size: 13px;
+  }
+
+  @media (max-width: 600px) {
+    padding: 0 12px 20px;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

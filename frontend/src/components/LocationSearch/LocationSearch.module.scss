@@ -1,0 +1,187 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.locationSearch {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 500;
+
+    svg {
+      color: $primary;
+    }
+  }
+
+  .searchInput {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    background: $background;
+    border: 1px solid $border;
+    border-radius: 8px;
+    transition: border-color $transition;
+
+    &:focus-within {
+      border-color: $primary;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px;
+      background: transparent;
+      color: $text-primary;
+      border: none;
+      outline: none;
+      font-size: 13px;
+
+      &::placeholder {
+        color: $text-muted;
+      }
+    }
+
+    button {
+      @include flex-center;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 6px;
+      transition: background $transition;
+
+      &:disabled {
+        opacity: 0.4;
+      }
+
+      &.clearButton {
+        width: 26px;
+        height: 30px;
+        background: transparent;
+        color: $text-muted;
+
+        &:hover:not(:disabled) {
+          color: $text-primary;
+        }
+      }
+
+      &.searchButton {
+        width: 34px;
+        height: 34px;
+        background: $primary-light;
+        color: $primary;
+
+        &:hover:not(:disabled) {
+          background: $surface-light;
+        }
+      }
+    }
+  }
+
+  .hint {
+    color: $text-muted;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .results {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 260px;
+    overflow-y: auto;
+
+    button {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      text-align: left;
+      background: $surface-hover;
+      border: 1px solid $border;
+      border-radius: 8px;
+      color: $text-primary;
+      transition: border-color $transition;
+
+      > svg {
+        color: $text-muted;
+        flex-shrink: 0;
+        margin-top: 2px;
+      }
+
+      &:hover:not(:disabled) {
+        border-color: $primary;
+
+        > svg {
+          color: $primary;
+        }
+      }
+    }
+  }
+
+  .selectedLocation {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    background: $primary-light;
+    border: 1px solid rgba($primary, 0.35);
+    border-radius: 8px;
+
+    > svg {
+      color: $primary;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    strong {
+      color: $primary;
+    }
+  }
+
+  .results button,
+  .selectedLocation {
+    div {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+
+      strong {
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      small {
+        color: $text-muted;
+        font-size: 11px;
+        line-height: 1.5;
+      }
+    }
+  }
+
+  .error {
+    color: $error;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .spinner {
+    animation: spin 1s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

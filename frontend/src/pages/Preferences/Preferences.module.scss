@@ -1,0 +1,265 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.page {
+  padding: 0 28px 28px;
+
+  .heading {
+    margin-bottom: 24px;
+
+    h2 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    p {
+      color: $text-secondary;
+    }
+  }
+
+  .privacy {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+    background: $primary-light;
+    border: 1px solid $border;
+    border-radius: $radius;
+
+    svg {
+      color: $primary;
+      flex-shrink: 0;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    p {
+      font-size: 12px;
+      color: $text-secondary;
+      line-height: 1.7;
+    }
+  }
+
+  .settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+
+    .setting {
+      @include panel;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+
+      .settingHeader {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+
+        svg {
+          color: $primary;
+          flex-shrink: 0;
+        }
+
+        h3 {
+          font-size: 15px;
+          font-weight: 600;
+        }
+
+        p {
+          color: $text-muted;
+          font-size: 12px;
+          line-height: 1.6;
+          margin-top: 6px;
+        }
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: auto;
+
+        button {
+          @include flex-center;
+          gap: 6px;
+          padding: 10px 14px;
+          background: $surface-hover;
+          color: $text-secondary;
+          border: 1px solid $border;
+          border-radius: 8px;
+          font-size: 12px;
+
+          &:hover {
+            border-color: $primary;
+          }
+
+          &.active {
+            background: $primary-light;
+            color: $primary;
+            border-color: $primary;
+          }
+
+          &.remove {
+            color: $error;
+          }
+
+          &.save {
+            background: $primary;
+            color: $primary-text;
+            border-color: $primary;
+            font-weight: 600;
+          }
+
+          &:disabled {
+            opacity: 0.4;
+          }
+        }
+
+        input,
+        select {
+          flex: 1;
+          min-width: 120px;
+          padding: 11px;
+          background: $background;
+          border: 1px solid $border;
+          border-radius: 8px;
+          color: $text-primary;
+          font-size: 12px;
+
+          &:focus {
+            border-color: $primary;
+            outline: none;
+          }
+        }
+      }
+    }
+  }
+
+  .memory {
+    @include panel;
+    padding: 20px;
+    margin-top: 20px;
+
+    .memoryHeader {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+
+      svg {
+        color: $primary;
+      }
+
+      h3 {
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      span {
+        margin-left: auto;
+        color: $text-muted;
+        font-size: 12px;
+      }
+    }
+
+    p {
+      color: $text-muted;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .memoryItem {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+      border-top: 1px solid $border;
+
+      div {
+        min-width: 0;
+        overflow-wrap: anywhere;
+
+        strong {
+          font-size: 12px;
+          text-transform: capitalize;
+          font-weight: 500;
+        }
+
+        p {
+          margin-top: 5px;
+        }
+      }
+
+      button {
+        @include flex-center;
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+        background: $surface-hover;
+        color: $error;
+        border: 1px solid $border;
+        border-radius: 7px;
+
+        &:disabled {
+          opacity: 0.4;
+        }
+      }
+    }
+  }
+
+  .loading {
+    @include flex-center;
+    gap: 10px;
+    min-height: 250px;
+    color: $text-secondary;
+
+    svg {
+      color: $primary;
+      animation: spin 1s linear infinite;
+    }
+  }
+
+  .error,
+  .notice {
+    padding: 12px;
+    margin-bottom: 16px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+
+  .error {
+    background: rgba($error, 0.08);
+    color: $error;
+  }
+
+  .notice {
+    background: $primary-light;
+    color: $primary;
+  }
+
+  @media (max-width: 900px) {
+    .settings {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 600px) {
+    padding: 0 12px 20px;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

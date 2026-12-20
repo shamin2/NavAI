@@ -1,0 +1,46 @@
+@use "../../styles/variables" as *;
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  .message {
+    padding: 14px;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+
+    .author {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    p {
+      font-size: 13px;
+      line-height: 1.7;
+      color: $text-primary;
+      white-space: pre-wrap;
+    }
+
+    &.user {
+      background: $surface-light;
+
+      .author {
+        color: $text-secondary;
+      }
+    }
+
+    &.assistant {
+      background: $background;
+      border: 1px solid $border;
+
+      .author {
+        color: $primary;
+      }
+    }
+  }
+}

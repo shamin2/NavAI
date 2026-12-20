@@ -1,0 +1,53 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.inputContainer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px;
+  background: $background;
+  border: 1px solid $border;
+  border-radius: 10px;
+  transition: border-color $transition;
+
+  &:focus-within {
+    border-color: $primary;
+  }
+
+  textarea {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: $text-primary;
+    resize: none;
+    font-size: 13px;
+    line-height: 1.6;
+
+    &::placeholder {
+      color: $text-muted;
+    }
+  }
+
+  button {
+    @include flex-center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    background: $primary;
+    color: $primary-text;
+    border: none;
+    border-radius: 8px;
+    transition: background $transition;
+
+    &:hover:not(:disabled) {
+      background: $primary-hover;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+}

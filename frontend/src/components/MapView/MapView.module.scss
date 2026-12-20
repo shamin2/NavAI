@@ -1,0 +1,142 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.mapPanel {
+  @include panel;
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+  overflow: hidden;
+  isolation: isolate;
+
+  .map {
+    width: 100%;
+    height: 100%;
+    min-height: 320px;
+    background: $surface;
+
+    .mapTiles {
+      filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(90%);
+    }
+
+    :global(.leaflet-popup-content-wrapper),
+    :global(.leaflet-popup-tip) {
+      background: $surface;
+      color: $text-primary;
+    }
+
+    :global(.leaflet-popup-content) {
+      font-size: 12px;
+      line-height: 1.6;
+
+      strong {
+        color: $primary;
+      }
+
+      p {
+        margin: 6px 0;
+      }
+
+      small {
+        color: $text-secondary;
+      }
+    }
+  }
+
+  .mapLabel {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: $surface;
+    border: 1px solid $border;
+    border-radius: 8px;
+    font-size: 12px;
+    pointer-events: none;
+
+    span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: $primary;
+    }
+  }
+
+  .locationButton {
+    @include flex-center;
+    position: absolute;
+    right: 16px;
+    bottom: 70px;
+    z-index: 500;
+    width: 42px;
+    height: 42px;
+    background: $surface;
+    color: $text-primary;
+    border: 1px solid $border;
+    border-radius: 10px;
+
+    &:hover,
+    &.active {
+      color: $primary;
+      border-color: $primary;
+      background: $primary-light;
+    }
+  }
+
+  .legend {
+    position: absolute;
+    bottom: 28px;
+    left: 16px;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 10px 14px;
+    background: $surface;
+    border: 1px solid $border;
+    border-radius: 8px;
+
+    div {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: $text-secondary;
+
+      span {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+
+        &.origin {
+          background: $success;
+        }
+
+        &.stop {
+          background: $warning;
+        }
+
+        &.destination {
+          background: $error;
+        }
+
+        &.current {
+          background: #3b82f6;
+        }
+      }
+    }
+  }
+
+  @media (max-width: 800px) {
+    min-height: 400px;
+
+    .map {
+      min-height: 400px;
+    }
+  }
+}

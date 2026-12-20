@@ -1,0 +1,32 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.tabs {
+  display: flex;
+  background: $background;
+  border-radius: 8px;
+  padding: 4px;
+  gap: 4px;
+
+  button {
+    @include flex-center;
+    flex: 1;
+    gap: 7px;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: $text-muted;
+    padding: 11px 8px;
+    font-size: 12px;
+    transition: all $transition;
+
+    &:hover {
+      color: $text-primary;
+    }
+  }
+
+  .active {
+    background: $primary-light;
+    color: $primary;
+  }
+}

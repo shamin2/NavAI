@@ -1,0 +1,149 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.planner {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 4px 0;
+
+  .heading {
+    h3 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    p {
+      color: $text-muted;
+      font-size: 12px;
+      line-height: 1.6;
+      margin-top: 6px;
+    }
+  }
+
+  .originSection {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    .separator {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      span {
+        color: $text-muted;
+        font-size: 11px;
+        text-transform: uppercase;
+      }
+
+      &::before,
+      &::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: $border;
+      }
+    }
+
+    .locationButton {
+      @include flex-center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px;
+      background: $primary-light;
+      color: $primary;
+      border: 1px solid rgba($primary, 0.3);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background $transition;
+
+      &:hover:not(:disabled) {
+        background: rgba($primary, 0.15);
+      }
+
+      &:disabled {
+        opacity: 0.5;
+      }
+    }
+
+    .currentLocation {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      background: $primary-light;
+      border: 1px solid rgba($primary, 0.35);
+      border-radius: 8px;
+
+      > svg {
+        color: $primary;
+        flex-shrink: 0;
+      }
+
+      div {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        flex: 1;
+        min-width: 0;
+
+        strong {
+          color: $primary;
+          font-size: 13px;
+          font-weight: 600;
+        }
+
+        small {
+          color: $text-muted;
+          font-size: 11px;
+        }
+      }
+
+      button {
+        @include flex-center;
+        width: 28px;
+        height: 28px;
+        background: transparent;
+        color: $text-muted;
+        border: none;
+        border-radius: 6px;
+
+        &:hover:not(:disabled) {
+          background: $surface-hover;
+          color: $text-primary;
+        }
+
+        &:disabled {
+          opacity: 0.5;
+        }
+      }
+    }
+  }
+
+  .planButton {
+    @include primary-button;
+    width: 100%;
+  }
+
+  .error {
+    color: $error;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .spinner {
+    animation: spin 1s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

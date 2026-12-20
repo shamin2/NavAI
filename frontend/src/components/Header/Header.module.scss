@@ -1,0 +1,72 @@
+@use "../../styles/variables" as *;
+
+.header {
+  height: $header-height;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 28px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+
+    span {
+      color: $primary;
+    }
+  }
+}
+
+.separator {
+  color: $border;
+  font-size: 24px;
+}
+
+.pageName {
+  color: $text-muted;
+  font-size: 13px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: $text-secondary;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: $text-muted;
+}
+
+.online {
+  background: $primary;
+  box-shadow: 0 0 10px rgba($primary, 0.35);
+}
+
+.offline {
+  background: $error;
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding: 0 16px;
+  }
+
+  .separator,
+  .pageName {
+    display: none;
+  }
+}
