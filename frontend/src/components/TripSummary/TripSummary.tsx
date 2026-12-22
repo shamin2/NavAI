@@ -1,3 +1,4 @@
+
 import { Route, Clock3, MapPin } from "lucide-react";
 import styles from "./TripSummary.module.scss";
 
@@ -17,7 +18,7 @@ function TripSummary({ distanceMeters, durationSeconds, stopCount }: TripSummary
       icon: Route
     },
     {
-      label: "Travel time",
+      label: "Total trip time",
       value: durationSeconds !== undefined
         ? `${Math.ceil(durationSeconds / 60)} min`
         : "—",

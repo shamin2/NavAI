@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 import { planTrip } from "../agents/trip.agent.ts";
 import * as pendingPlanService from "../services/pendingPlan.service.ts";
@@ -86,7 +87,6 @@ router.post("/", async (req, res) => {
 
     result.sessionId = session.id;
 
-    // Retain context only when clarification is needed
     if (result.status === "clarification_required") {
       await sessionService.saveSessionContext(userId, session.id, [
         ...messages,
@@ -107,17 +107,8 @@ router.post("/", async (req, res) => {
   } catch (error) {
     const timedOut = error instanceof TimeoutError;
 
-    // Log diagnostic information without exposing API credentials
-    const errorMessage = error instanceof Error
-      ? error.message
-      : "Unknown error";
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    const safeMessage = apiKey
-      ? errorMessage.split(apiKey).join("[REDACTED]")
-      : errorMessage;
-
-    console.error("AI planning failed:", safeMessage);
+    // Do not log raw provider errors, prompts or credentials
+    console.error("AI planning failed:", timedOut ? "TIMEOUT" : "PLANNING_ERROR");
     console.error("Execution time:", Date.now() - startTime, "ms");
 
     res.status(timedOut ? 504 : 503).json({
@@ -183,10 +174,18 @@ router.post("/manual", async (req, res) => {
 
 // Confirm a pending trip
 router.post("/:planId/confirm", async (req, res) => {
+  const { planId } = req.params;
+
+  if (!isValidId(planId)) {
+    return res.status(400).json({
+      message: "Invalid plan ID"
+    });
+  }
+
   try {
     const trip = await pendingPlanService.confirmPendingPlan(
       getUserId(),
-      req.params.planId
+      planId
     );
 
     if (!trip) {
@@ -234,10 +233,18 @@ router.delete("/sessions/:sessionId", async (req, res) => {
 
 // Cancel a pending trip
 router.delete("/:planId", (req, res) => {
+  const { planId } = req.params;
+
+  if (!isValidId(planId)) {
+    return res.status(400).json({
+      message: "Invalid plan ID"
+    });
+  }
+
   try {
     const cancelled = pendingPlanService.cancelPendingPlan(
       getUserId(),
-      req.params.planId
+      planId
     );
 
     if (!cancelled) {

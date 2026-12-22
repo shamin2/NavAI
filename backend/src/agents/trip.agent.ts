@@ -1,3 +1,4 @@
+
 import type { Content, Part } from "@google/genai";
 import { generateToolResponse, generateStructuredResponse } from "../adapters/ai.adapter.ts";
 import { mapsToolDeclarations } from "../tools/maps.tools.ts";
@@ -11,6 +12,10 @@ import type { Location, NearbyPlace } from "../types/maps.ts";
 import type { PlanResponse } from "../types/plan.ts";
 
 const maximumIterations = 6;
+const maximumToolCalls = 20;
+const maximumFailedAttempts = 2;
+const maximumParallelCalls = 3;
+
 const toolDeclarations = [...mapsToolDeclarations, ...tripToolDeclarations];
 
 export async function planTrip(
@@ -20,9 +25,13 @@ export async function planTrip(
 ): Promise<PlanResponse> {
   const verifiedLocations = new Map<string, Location | NearbyPlace>();
   const executedTools = new Map<string, unknown>();
+  const failedTools = new Map<string, number>();
+  const pendingTools = new Map<string, Promise<Record<string, unknown>>>();
 
-  // Retrieve persistent user preferences
-  const activePreferences = userId ? await getUserMemory(userId) : [];
+  let toolCallCount = 0;
+
+  // Retrieve relevant persistent preferences
+  const activePreferences = userId ? await getUserMemory(userId, message) : [];
   const memoryContext = getMemoryContext(activePreferences);
 
   const contents: Content[] = [
@@ -40,6 +49,179 @@ ${message}`
     }
   ];
 
+  // Verify that coordinates came from mapping tools
+  function isVerifiedCoordinate(value: unknown) {
+    if (!value || typeof value !== "object") {
+      return false;
+    }
+
+    const coordinate = value as Record<string, unknown>;
+
+    return [...verifiedLocations.values()].some(location =>
+      location.latitude === coordinate.latitude &&
+      location.longitude === coordinate.longitude
+    );
+  }
+
+  // Validate selected locations before finalization
+  function hasVerifiedLocations(value: unknown) {
+    if (!isValidAIPlan(value)) {
+      return false;
+    }
+
+    if (value.status === "clarification_required" || value.status === "error") {
+      return true;
+    }
+
+    if (
+      !verifiedLocations.has(value.originPlaceId) ||
+      !verifiedLocations.has(value.destinationPlaceId)
+    ) {
+      return false;
+    }
+
+    return value.stops.every(stop => {
+      const location = verifiedLocations.get(stop.placeId);
+
+      return location &&
+        "category" in location &&
+        location.category === stop.category;
+    });
+  }
+
+  // Validate and construct the final trip
+  async function finalizePlan(aiPlan: unknown): Promise<PlanResponse> {
+    signal?.throwIfAborted();
+
+    if (!isValidAIPlan(aiPlan) || !hasVerifiedLocations(aiPlan)) {
+      throw new Error("Invalid or unverified trip plan");
+    }
+
+    const result = await buildTripPlan(aiPlan, verifiedLocations);
+
+    signal?.throwIfAborted();
+
+    return {
+      ...result,
+      activePreferences
+    };
+  }
+
+  // Execute a validated tool request
+  async function executeTool(name: string, args: Record<string, unknown>) {
+    signal?.throwIfAborted();
+
+    const toolKey = JSON.stringify({
+      name,
+      args: Object.fromEntries(
+        Object.entries(args).sort(([first], [second]) => first.localeCompare(second))
+      )
+    });
+
+    if (executedTools.has(toolKey)) {
+      return {
+        success: true,
+        data: executedTools.get(toolKey),
+        repeated: true
+      };
+    }
+
+    if ((failedTools.get(toolKey) || 0) >= maximumFailedAttempts) {
+      return {
+        success: false,
+        error: "Retry limit reached. Use a different approach."
+      };
+    }
+
+    // Reuse an identical tool request already in progress
+    const pendingTool = pendingTools.get(toolKey);
+
+    if (pendingTool) {
+      return pendingTool;
+    }
+
+    const operation = runTool();
+    pendingTools.set(toolKey, operation);
+
+    try {
+      return await operation;
+    } finally {
+      pendingTools.delete(toolKey);
+    }
+
+    async function runTool(): Promise<Record<string, unknown>> {
+      const startTime = Date.now();
+
+      try {
+        signal?.throwIfAborted();
+
+        if (
+          name === "search_nearby_places" &&
+          !isVerifiedCoordinate(args)
+        ) {
+          throw new Error("Unverified search coordinates");
+        }
+
+        if (
+          name === "compute_route" &&
+          (!Array.isArray(args.stops) ||
+            !args.stops.every(isVerifiedCoordinate))
+        ) {
+          throw new Error("Unverified route coordinates");
+        }
+
+        console.log("Executing tool:", name);
+
+        const data = await executeMapTool(name, args);
+
+        signal?.throwIfAborted();
+
+        // Store verified locations
+        if (
+          (name === "geocode_place" ||
+            name === "search_nearby_places") &&
+          Array.isArray(data)
+        ) {
+          for (const location of data) {
+            verifiedLocations.set(location.placeId, location);
+          }
+        }
+
+        // Exclude large route geometry from AI context
+        const toolData =
+          name === "compute_route" &&
+          "distanceMeters" in data &&
+          "durationSeconds" in data
+            ? {
+                distanceMeters: data.distanceMeters,
+                durationSeconds: data.durationSeconds
+              }
+            : data;
+
+        executedTools.set(toolKey, toolData);
+
+        console.log("Tool completed:", name, Date.now() - startTime, "ms");
+
+        return {
+          success: true,
+          data: toolData
+        };
+      } catch {
+        signal?.throwIfAborted();
+
+        const attempts = (failedTools.get(toolKey) || 0) + 1;
+        failedTools.set(toolKey, attempts);
+
+        console.error("Tool failed:", name, "Attempt:", attempts);
+
+        return {
+          success: false,
+          error: "Tool execution failed. Use verified inputs or try another approach."
+        };
+      }
+    }
+  }
+
   // Execute the planning loop
   for (let i = 0; i < maximumIterations; i++) {
     signal?.throwIfAborted();
@@ -53,10 +235,25 @@ ${message}`
       signal
     );
 
+    signal?.throwIfAborted();
+
     const functionCalls = response.functionCalls;
 
-    // Generate the final structured plan
+    // Finalize directly without another Gemini request
+    if (
+      functionCalls?.length === 1 &&
+      functionCalls[0].name === "finalize_trip_plan" &&
+      hasVerifiedLocations(functionCalls[0].args)
+    ) {
+      console.log("Finalizing trip directly");
+
+      return finalizePlan(functionCalls[0].args);
+    }
+
+    // Fall back to structured generation
     if (!functionCalls?.length) {
+      console.log("Using structured response fallback");
+
       const structuredContents: Content[] = [
         {
           role: "user",
@@ -80,20 +277,13 @@ ${message}`
         signal
       );
 
-      signal?.throwIfAborted();
+      return finalizePlan(aiPlan);
+    }
 
-      if (!isValidAIPlan(aiPlan)) {
-        throw new Error("Invalid structured AI response");
-      }
+    toolCallCount += functionCalls.length;
 
-      const result = await buildTripPlan(aiPlan, verifiedLocations);
-
-      signal?.throwIfAborted();
-
-      return {
-        ...result,
-        activePreferences
-      };
+    if (toolCallCount > maximumToolCalls) {
+      throw new Error("Maximum tool calls reached");
     }
 
     const modelContent = response.candidates?.[0]?.content;
@@ -106,82 +296,36 @@ ${message}`
 
     const toolResults: Part[] = [];
 
-    // Execute requested tools
-    for (const call of functionCalls) {
+    // Execute independent tool calls in bounded parallel batches
+    for (let index = 0; index < functionCalls.length; index += maximumParallelCalls) {
       signal?.throwIfAborted();
 
-      if (!call.name) {
-        throw new Error("Invalid tool name");
-      }
+      const batch = functionCalls.slice(index, index + maximumParallelCalls);
 
-      console.log("Executing tool:", call.name);
-
-      const toolKey = JSON.stringify({
-        name: call.name,
-        args: call.args || {}
-      });
-
-      let result;
-
-      try {
-        if (executedTools.has(toolKey)) {
-          result = {
-            success: true,
-            data: executedTools.get(toolKey),
-            repeated: true
-          };
-        } else {
-          const data = await executeMapTool(call.name, call.args || {});
-
-          signal?.throwIfAborted();
-
-          // Store verified locations
-          if (
-            (call.name === "geocode_place" ||
-              call.name === "search_nearby_places") &&
-            Array.isArray(data)
-          ) {
-            for (const location of data) {
-              verifiedLocations.set(location.placeId, location);
-            }
+      const results = await Promise.all(
+        batch.map(async call => {
+          if (!call.name) {
+            throw new Error("Invalid tool name");
           }
 
-          // Exclude large route geometry
-          const toolData =
-            call.name === "compute_route" &&
-            "distanceMeters" in data &&
-            "durationSeconds" in data
-              ? {
-                  distanceMeters: data.distanceMeters,
-                  durationSeconds: data.durationSeconds
-                }
-              : data;
+          const result = call.name === "finalize_trip_plan"
+            ? {
+                success: false,
+                error: "Complete the necessary tools and finalize separately using verified place IDs."
+              }
+            : await executeTool(call.name, call.args || {});
 
-          executedTools.set(toolKey, toolData);
-
-          result = {
-            success: true,
-            data: toolData
+          return {
+            functionResponse: {
+              id: call.id,
+              name: call.name,
+              response: result
+            }
           };
-        }
-      } catch {
-        signal?.throwIfAborted();
+        })
+      );
 
-        console.error("Tool execution failed:", call.name);
-
-        result = {
-          success: false,
-          error: "Tool execution failed. Try another approach."
-        };
-      }
-
-      toolResults.push({
-        functionResponse: {
-          id: call.id,
-          name: call.name,
-          response: result
-        }
-      });
+      toolResults.push(...results);
     }
 
     contents.push({

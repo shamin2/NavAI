@@ -1,16 +1,25 @@
+
 import axios from "axios";
 import { Cache } from "../utils/cache.ts";
 import { waitForNominatim } from "../utils/rateLimiter.ts";
 import type { Location, NearbyPlace, PlaceCategory, Coordinate, Route } from "../types/maps.ts";
 
 const nominatimUrl = process.env.NOMINATIM_URL || "https://nominatim.openstreetmap.org";
-const overpassUrl = process.env.OVERPASS_URL || "https://overpass.kumi.systems/api/interpreter";
+const geoapifyUrl = process.env.GEOAPIFY_URL || "https://api.geoapify.com/v2";
+const geoapifyApiKey = process.env.GEOAPIFY_API_KEY;
 const osrmUrl = process.env.OSRM_URL || "https://router.project-osrm.org";
 
-// Cache configuration
 const geocodeCache = new Cache<Location[]>(60 * 60 * 1000);
 const nearbyCache = new Cache<NearbyPlace[]>(5 * 60 * 1000);
 const routeCache = new Cache<Route>(5 * 60 * 1000);
+
+const geoapifyCategories: Record<PlaceCategory, string> = {
+  fuel: "service.vehicle.fuel",
+  cafe: "catering.cafe",
+  restaurant: "catering.restaurant",
+  pharmacy: "healthcare.pharmacy",
+  charging_station: "service.vehicle.charging_station"
+};
 
 interface NominatimPlace {
   place_id: number;
@@ -20,21 +29,29 @@ interface NominatimPlace {
   lon: string;
 }
 
-interface OverpassElement {
-  id: number;
-  type: string;
-  lat?: number;
-  lon?: number;
-  center?: {
+interface NominatimReverseResponse {
+  address?: {
+    neighbourhood?: string;
+    suburb?: string;
+    city?: string;
+    town?: string;
+    village?: string;
+    state?: string;
+  };
+}
+
+interface GeoapifyPlace {
+  properties: {
+    place_id: string;
+    name?: string;
+    formatted: string;
     lat: number;
     lon: number;
   };
-  tags?: Record<string, string>;
 }
 
-interface OverpassResponse {
-  elements: OverpassElement[];
-  remark?: string;
+interface GeoapifyResponse {
+  features: GeoapifyPlace[];
 }
 
 interface OSRMResponse {
@@ -48,6 +65,26 @@ interface OSRMResponse {
   }[];
 }
 
+// Validate coordinates returned by external providers
+function isValidCoordinate(latitude: number, longitude: number) {
+  return Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    Math.abs(latitude) <= 90 &&
+    Math.abs(longitude) <= 180;
+}
+
+// Log provider failures without exposing request URLs or API keys
+function logProviderError(provider: string, error: unknown) {
+  if (axios.isAxiosError(error)) {
+    console.error(`${provider} request failed:`, {
+      status: error.response?.status,
+      code: error.code
+    });
+  } else {
+    console.error(`${provider} returned an invalid response`);
+  }
+}
+
 // Search for a location
 export async function geocodePlace(query: string) {
   const cacheKey = query.trim().toLowerCase();
@@ -57,30 +94,113 @@ export async function geocodePlace(query: string) {
     return cachedLocations;
   }
 
-  await waitForNominatim();
+  try {
+    await waitForNominatim();
 
-  const response = await axios.get<NominatimPlace[]>(`${nominatimUrl}/search`, {
-    params: {
-      q: query,
-      format: "jsonv2",
-      limit: 5
-    },
-    headers: {
-      "User-Agent": "NavAI-TechnicalAssessment/1.0"
-    },
-    timeout: 5000
-  });
+    const response = await axios.get<NominatimPlace[]>(`${nominatimUrl}/search`, {
+      params: {
+        q: query,
+        format: "jsonv2",
+        limit: 5
+      },
+      headers: {
+        "User-Agent": "NavAI-TechnicalAssessment/1.0"
+      },
+      timeout: 5000
+    });
 
-  const locations: Location[] = response.data.map(place => ({
-    placeId: String(place.place_id),
-    name: place.name || place.display_name,
-    address: place.display_name,
-    latitude: Number(place.lat),
-    longitude: Number(place.lon)
-  }));
+    if (!Array.isArray(response.data)) {
+      throw new Error("Invalid geocoding response");
+    }
 
-  geocodeCache.set(cacheKey, locations);
-  return locations;
+    const locations: Location[] = [];
+
+    for (const place of response.data) {
+      if (
+        !place ||
+        !Number.isFinite(place.place_id) ||
+        typeof place.display_name !== "string" ||
+        !place.display_name.trim() ||
+        typeof place.lat !== "string" ||
+        typeof place.lon !== "string" ||
+        !place.lat.trim() ||
+        !place.lon.trim()
+      ) {
+        continue;
+      }
+
+      const latitude = Number(place.lat);
+      const longitude = Number(place.lon);
+
+      if (!isValidCoordinate(latitude, longitude)) {
+        continue;
+      }
+
+      locations.push({
+        placeId: String(place.place_id),
+        name: typeof place.name === "string" && place.name.trim()
+          ? place.name
+          : place.display_name,
+        address: place.display_name,
+        latitude,
+        longitude
+      });
+    }
+
+    geocodeCache.set(cacheKey, locations);
+
+    return locations;
+  } catch (error) {
+    logProviderError("Nominatim", error);
+    throw new Error("Geocoding provider is unavailable");
+  }
+}
+
+// Resolve current location to a general area
+export async function reverseGeocode(latitude: number, longitude: number) {
+  if (!isValidCoordinate(latitude, longitude)) {
+    return "Current location";
+  }
+
+  try {
+    await waitForNominatim();
+
+    const response = await axios.get<NominatimReverseResponse>(
+      `${nominatimUrl}/reverse`,
+      {
+        params: {
+          lat: latitude,
+          lon: longitude,
+          format: "jsonv2",
+          zoom: 14,
+          addressdetails: 1
+        },
+        headers: {
+          "User-Agent": "NavAI-TechnicalAssessment/1.0"
+        },
+        timeout: 3000
+      }
+    );
+
+    const address = response.data?.address;
+
+    if (!address) {
+      return "Current location";
+    }
+
+    const parts = [
+      address.neighbourhood || address.suburb,
+      address.city || address.town || address.village,
+      address.state
+    ].filter((part): part is string =>
+      typeof part === "string" && part.trim().length > 0
+    );
+
+    return [...new Set(parts)].join(", ") || "Current location";
+  } catch (error) {
+    logProviderError("Reverse geocoding", error);
+    return "Current location";
+  }
 }
 
 // Search for nearby places
@@ -93,119 +213,82 @@ export async function searchNearbyPlaces(latitude: number, longitude: number, ca
     return cachedPlaces;
   }
 
+  if (!geoapifyApiKey) {
+    throw new Error("Geoapify configuration is missing");
+  }
+
   const startTime = Date.now();
 
-  const query = `[out:json][timeout:5];nwr["amenity"="${category}"](around:${radius},${latitude},${longitude});out center;`;
-
   try {
-    const response = await axios.post<OverpassResponse>(
-      overpassUrl,
-      `data=${encodeURIComponent(query)}`,
-      {
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          "Accept": "application/json",
-          "User-Agent": "NavAI-TechnicalAssessment/1.0"
-        },
-        responseType: "json",
-        transitional: {
-          silentJSONParsing: false
-        },
-        timeout: 6000
-      }
-    );
+    const response = await axios.get<GeoapifyResponse>(`${geoapifyUrl}/places`, {
+      params: {
+        categories: geoapifyCategories[category],
+        filter: `circle:${longitude},${latitude},${radius}`,
+        bias: `proximity:${longitude},${latitude}`,
+        limit: 10,
+        apiKey: geoapifyApiKey
+      },
+      timeout: 5000
+    });
 
-    console.log("Overpass status:", response.status);
-    console.log("Overpass content type:", response.headers["content-type"]);
-
-    // Validate the external provider response
-    if (!response.data || !Array.isArray(response.data.elements)) {
-      throw new Error("Invalid Overpass response format");
-    }
-
-    if (response.data.remark) {
-      throw new Error("Overpass returned an incomplete query result");
+    if (!Array.isArray(response.data?.features)) {
+      throw new Error("Invalid Geoapify response");
     }
 
     const places: NearbyPlace[] = [];
+    const seenPlaceIds = new Set<string>();
 
-    for (const place of response.data.elements) {
-      const placeLatitude = place.lat ?? place.center?.lat;
-      const placeLongitude = place.lon ?? place.center?.lon;
+    for (const feature of response.data.features) {
+      const place = feature?.properties;
 
       if (
-        typeof placeLatitude !== "number" ||
-        typeof placeLongitude !== "number" ||
-        !Number.isFinite(placeLatitude) ||
-        !Number.isFinite(placeLongitude) ||
-        Math.abs(placeLatitude) > 90 ||
-        Math.abs(placeLongitude) > 180
+        !place ||
+        typeof place.place_id !== "string" ||
+        !place.place_id.trim() ||
+        !isValidCoordinate(place.lat, place.lon) ||
+        seenPlaceIds.has(place.place_id)
       ) {
         continue;
       }
 
-      const address = [
-        place.tags?.["addr:housenumber"],
-        place.tags?.["addr:street"],
-        place.tags?.["addr:city"]
-      ].filter(Boolean).join(" ");
+      seenPlaceIds.add(place.place_id);
 
       places.push({
-        placeId: `${place.type}-${place.id}`,
-        name: place.tags?.name || place.tags?.brand || "Unnamed place",
-        address: address || "Address unavailable",
-        latitude: placeLatitude,
-        longitude: placeLongitude,
+        placeId: place.place_id,
+        name: typeof place.name === "string" && place.name.trim()
+          ? place.name
+          : "Unnamed place",
+        address: typeof place.formatted === "string" && place.formatted.trim()
+          ? place.formatted
+          : "Address unavailable",
+        latitude: place.lat,
+        longitude: place.lon,
         category
       });
     }
 
-    // Sort by approximate distance
-    places.sort((first, second) => {
-      const firstDistance = Math.hypot(
-        first.latitude - latitude,
-        (first.longitude - longitude) * Math.cos(latitude * Math.PI / 180)
-      );
+    nearbyCache.set(cacheKey, places);
 
-      const secondDistance = Math.hypot(
-        second.latitude - latitude,
-        (second.longitude - longitude) * Math.cos(latitude * Math.PI / 180)
-      );
-
-      return firstDistance - secondDistance;
-    });
-
-    const nearbyPlaces = places.slice(0, 10);
-
-    nearbyCache.set(cacheKey, nearbyPlaces);
-
-    console.log("Nearby places found:", nearbyPlaces.length);
+    console.log("Nearby places found:", places.length);
     console.log("Nearby search time:", Date.now() - startTime, "ms");
 
-    return nearbyPlaces;
+    return places;
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      console.error("Overpass request failed:", {
-        status: error.response?.status,
-        code: error.code,
-        contentType: error.response?.headers["content-type"],
-        message: error.message
-      });
-    } else {
-      console.error(
-        "Nearby search failed:",
-        error instanceof Error ? error.message : "Unknown error"
-      );
-    }
-
-    console.error("Nearby search time:", Date.now() - startTime, "ms");
-
+    logProviderError("Geoapify", error);
     throw new Error("Nearby place provider is unavailable");
   }
 }
 
 // Calculate driving route
 export async function computeRoute(stops: Coordinate[]) {
+  if (
+    stops.length < 2 ||
+    stops.length > 10 ||
+    !stops.every(stop => isValidCoordinate(stop.latitude, stop.longitude))
+  ) {
+    throw new Error("Invalid route coordinates");
+  }
+
   const coordinates = stops.map(stop => `${stop.longitude},${stop.latitude}`).join(";");
   const cachedRoute = routeCache.get(coordinates);
 
@@ -213,30 +296,56 @@ export async function computeRoute(stops: Coordinate[]) {
     return cachedRoute;
   }
 
-  const response = await axios.get<OSRMResponse>(`${osrmUrl}/route/v1/driving/${coordinates}`, {
-    params: {
-      overview: "full",
-      geometries: "geojson",
-      alternatives: false
-    },
-    timeout: 8000
-  });
+  try {
+    const response = await axios.get<OSRMResponse>(`${osrmUrl}/route/v1/driving/${coordinates}`, {
+      params: {
+        overview: "full",
+        geometries: "geojson",
+        alternatives: false
+      },
+      timeout: 8000
+    });
 
-  const result = response.data.routes?.[0];
+    const result = response.data?.routes?.[0];
 
-  if (response.data.code !== "Ok" || !result) {
-    throw new Error("No route found");
+    if (
+      response.data?.code !== "Ok" ||
+      !result ||
+      !Number.isFinite(result.distance) ||
+      result.distance < 0 ||
+      !Number.isFinite(result.duration) ||
+      result.duration < 0 ||
+      !Array.isArray(result.geometry?.coordinates) ||
+      result.geometry.coordinates.length < 2
+    ) {
+      throw new Error("Invalid route response");
+    }
+
+    const geometry: Coordinate[] = result.geometry.coordinates.map(point => {
+      if (
+        !Array.isArray(point) ||
+        !isValidCoordinate(point[1], point[0])
+      ) {
+        throw new Error("Invalid route geometry");
+      }
+
+      return {
+        latitude: point[1],
+        longitude: point[0]
+      };
+    });
+
+    const route: Route = {
+      distanceMeters: Math.round(result.distance),
+      durationSeconds: Math.round(result.duration),
+      geometry
+    };
+
+    routeCache.set(coordinates, route);
+
+    return route;
+  } catch (error) {
+    logProviderError("OSRM", error);
+    throw new Error("Routing provider is unavailable");
   }
-
-  const route: Route = {
-    distanceMeters: Math.round(result.distance),
-    durationSeconds: Math.round(result.duration),
-    geometry: result.geometry.coordinates.map(([longitude, latitude]) => ({
-      latitude,
-      longitude
-    }))
-  };
-
-  routeCache.set(coordinates, route);
-  return route;
 }

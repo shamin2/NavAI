@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo } from "react";
 import {
   MapContainer,
@@ -104,7 +105,7 @@ function MapView({
         scrollWheelZoom
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Powered by <a href="https://www.geoapify.com/">Geoapify</a> | Routing: <a href="https://project-osrm.org/">OSRM</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           className={styles.mapTiles}
           maxZoom={19}

@@ -1,24 +1,36 @@
+
 import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
 import type { Content, FunctionDeclaration } from "@google/genai";
 import { planResponseSchema } from "../schemas/plan.schema.ts";
 
-const apiKey = process.env.GEMINI_API_KEY;
-const model = process.env.GEMINI_MODEL || "";
+let ai: GoogleGenAI | undefined;
 
-if (!apiKey || !model) {
-  throw new Error("Gemini configuration is missing");
-}
+// Initialize Gemini only when needed
+function getAIClient() {
+  const apiKey = process.env.GEMINI_API_KEY;
+  const model = process.env.GEMINI_MODEL;
 
-const ai = new GoogleGenAI({
-  apiKey,
-  httpOptions: {
-    timeout: 10000
+  if (!apiKey || !model) {
+    throw new Error("Gemini configuration is missing");
   }
-});
+
+  if (!ai) {
+    ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        timeout: 10000
+      }
+    });
+  }
+
+  return { ai, model };
+}
 
 // Generate a simple AI response
 export async function generateResponse(prompt: string) {
+  const { ai, model } = getAIClient();
+
   const response = await ai.models.generateContent({
     model,
     contents: prompt,
@@ -42,7 +54,9 @@ export async function generateToolResponse(
   systemInstruction: string,
   signal?: AbortSignal
 ) {
-  const response = await ai.models.generateContent({
+  const { ai, model } = getAIClient();
+
+  return ai.models.generateContent({
     model,
     contents,
     config: {
@@ -52,8 +66,6 @@ export async function generateToolResponse(
       tools: [{ functionDeclarations: tools }]
     }
   });
-
-  return response;
 }
 
 // Generate structured JSON
@@ -62,6 +74,8 @@ export async function generateStructuredResponse(
   systemInstruction: string,
   signal?: AbortSignal
 ) {
+  const { ai, model } = getAIClient();
+
   const response = await ai.models.generateContent({
     model,
     contents,

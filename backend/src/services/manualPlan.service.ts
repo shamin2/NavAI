@@ -1,3 +1,4 @@
+
 import * as mapsService from "./maps.service.ts";
 import type { Coordinate, Location } from "../types/maps.ts";
 import type { PlanResponse } from "../types/plan.ts";
@@ -13,10 +14,15 @@ export async function createManualPlan(
   let origin: Location | undefined;
 
   if (originCoordinates) {
+    const area = await mapsService.getCurrentLocationName(
+      originCoordinates.latitude,
+      originCoordinates.longitude
+    );
+
     origin = {
       placeId: "current-location",
       name: "Current location",
-      address: "Current location",
+      address: area,
       latitude: originCoordinates.latitude,
       longitude: originCoordinates.longitude
     };

@@ -1,3 +1,4 @@
+
 import { PLACE_CATEGORIES } from "../constants/maps.constants.ts";
 import type { AIPlanResponse, SelectedStop } from "../types/plan.ts";
 
@@ -29,7 +30,7 @@ function isValidStop(value: unknown): value is SelectedStop {
   );
 }
 
-// Validate the structured AI response
+// Validate structured AI response
 export function isValidAIPlan(value: unknown): value is AIPlanResponse {
   if (!value || typeof value !== "object") {
     return false;
@@ -41,7 +42,6 @@ export function isValidAIPlan(value: unknown): value is AIPlanResponse {
     return false;
   }
 
-  // Validate the required response fields
   if (
     typeof plan.title !== "string" ||
     typeof plan.originPlaceId !== "string" ||
@@ -53,15 +53,32 @@ export function isValidAIPlan(value: unknown): value is AIPlanResponse {
     return false;
   }
 
-  // Clarification and error responses may contain empty trip fields
   if (plan.status === "clarification_required" || plan.status === "error") {
     return true;
   }
 
-  // Successful plans require complete trip information
-  return (
-    isValidText(plan.title, 255) &&
-    isValidText(plan.originPlaceId, 255) &&
-    isValidText(plan.destinationPlaceId, 255)
-  );
+  if (
+    !isValidText(plan.title, 255) ||
+    !isValidText(plan.originPlaceId, 255) ||
+    !isValidText(plan.destinationPlaceId, 255)
+  ) {
+    return false;
+  }
+
+  const stopIds = plan.stops.map(stop => stop.placeId);
+
+  // Prevent duplication of intermediate stops
+  if (new Set(stopIds).size !== stopIds.length) {
+    return false;
+  }
+
+  // Prevent the origin or destination from appearing as an intermediate stop
+  if (
+    stopIds.includes(plan.originPlaceId) ||
+    stopIds.includes(plan.destinationPlaceId)
+  ) {
+    return false;
+  }
+
+  return true;
 }

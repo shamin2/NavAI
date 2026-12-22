@@ -1,5 +1,7 @@
+
 import { Type } from "@google/genai";
 import type { FunctionDeclaration } from "@google/genai";
+import { planResponseSchema } from "../schemas/plan.schema.ts";
 
 export const tripToolDeclarations: FunctionDeclaration[] = [
   {
@@ -15,6 +17,11 @@ export const tripToolDeclarations: FunctionDeclaration[] = [
       },
       required: ["title"]
     }
+  },
+  {
+    name: "finalize_trip_plan",
+    description: "Return the final structured planning result using verified place IDs. Call this when the trip is ready, clarification is required, or planning cannot be completed.",
+    parameters: planResponseSchema
   }
 ];
 
