@@ -19,6 +19,17 @@
       filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(90%);
     }
 
+    // Map credits
+    &:global(.leaflet-container) :global(.leaflet-control-attribution) {
+      background: $surface;
+      color: $text-primary;
+
+      a {
+        color: $primary;
+        text-decoration: underline;
+      }
+    }
+
     :global(.leaflet-popup-content-wrapper),
     :global(.leaflet-popup-tip) {
       background: $surface;

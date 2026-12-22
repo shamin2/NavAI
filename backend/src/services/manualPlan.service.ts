@@ -1,9 +1,7 @@
-
 import * as mapsService from "./maps.service.ts";
 import type { Coordinate, Location } from "../types/maps.ts";
 import type { PlanResponse } from "../types/plan.ts";
 
-// Generate a trip without using AI
 export async function createManualPlan(
   originQuery: string,
   destinationQuery: string,
@@ -50,11 +48,15 @@ export async function createManualPlan(
 
   const route = await mapsService.calculateRoute([origin, destination]);
 
+  const originLabel = origin.placeId === "current-location"
+    ? origin.address.trim() || origin.name
+    : origin.name;
+
   return {
     status: "confirmation_required",
     message: "Your manual trip is ready. Please review and confirm.",
     plan: {
-      title: `${origin.name} to ${destination.name}`.slice(0, 255),
+      title: `${originLabel} to ${destination.name}`.slice(0, 255),
       origin,
       destination,
       stops: [],
