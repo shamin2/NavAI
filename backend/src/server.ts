@@ -8,8 +8,6 @@ async function startServer() {
   try {
     await pool.query("SELECT 1");
 
-    console.log("PostgreSQL connected successfully");
-
     app.listen(PORT, () => {
       console.log(`NavAI server running on http://localhost:${PORT}`);
     });

@@ -1,4 +1,3 @@
-
 import type { Content, Part } from "@google/genai";
 import { generateToolResponse, generateStructuredResponse } from "../adapters/ai.adapter.ts";
 import { mapsToolDeclarations } from "../tools/maps.tools.ts";
@@ -170,8 +169,6 @@ ${message}`
           throw new Error("Unverified route coordinates");
         }
 
-        console.log("Executing tool:", name);
-
         const data = await executeMapTool(name, args);
 
         signal?.throwIfAborted();
@@ -200,8 +197,6 @@ ${message}`
 
         executedTools.set(toolKey, toolData);
 
-        console.log("Tool completed:", name, Date.now() - startTime, "ms");
-
         return {
           success: true,
           data: toolData
@@ -226,8 +221,6 @@ ${message}`
   for (let i = 0; i < maximumIterations; i++) {
     signal?.throwIfAborted();
 
-    console.log("Iteration:", i + 1);
-
     const response = await generateToolResponse(
       contents,
       toolDeclarations,
@@ -245,14 +238,12 @@ ${message}`
       functionCalls[0].name === "finalize_trip_plan" &&
       hasVerifiedLocations(functionCalls[0].args)
     ) {
-      console.log("Finalizing trip directly");
 
       return finalizePlan(functionCalls[0].args);
     }
 
     // Fall back to structured generation
     if (!functionCalls?.length) {
-      console.log("Using structured response fallback");
 
       const structuredContents: Content[] = [
         {

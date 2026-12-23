@@ -209,7 +209,6 @@ export async function searchNearbyPlaces(latitude: number, longitude: number, ca
   const cachedPlaces = nearbyCache.get(cacheKey);
 
   if (cachedPlaces !== undefined) {
-    console.log("Nearby places cache hit:", category);
     return cachedPlaces;
   }
 
@@ -268,9 +267,6 @@ export async function searchNearbyPlaces(latitude: number, longitude: number, ca
     }
 
     nearbyCache.set(cacheKey, places);
-
-    console.log("Nearby places found:", places.length);
-    console.log("Nearby search time:", Date.now() - startTime, "ms");
 
     return places;
   } catch (error) {

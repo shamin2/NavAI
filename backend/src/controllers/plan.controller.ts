@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import { planTrip } from "../agents/trip.agent.ts";
 import * as pendingPlanService from "../services/pendingPlan.service.ts";
@@ -77,9 +76,6 @@ router.post("/", async (req, res) => {
       `User: ${message.trim()}`
     ].slice(-5);
 
-    console.log("AI planning started");
-    console.log("Gemini model:", process.env.GEMINI_MODEL);
-
     const result = await withTimeout(
       signal => planTrip(messages.join("\n"), userId, signal),
       10000
@@ -99,9 +95,6 @@ router.post("/", async (req, res) => {
     if (result.status === "confirmation_required" && result.plan) {
       result.planId = pendingPlanService.createPendingPlan(userId, result.plan);
     }
-
-    console.log("AI planning completed:", result.status);
-    console.log("Execution time:", Date.now() - startTime, "ms");
 
     res.status(200).json(result);
   } catch (error) {
