@@ -24,15 +24,7 @@ function Dashboard() {
   );
 
   const remainingStops = plan?.stops.slice(navigation.completedStops);
-
-  const remainingStopDuration = remainingStops?.reduce(
-    (total, stop) => total + stop.durationMinutes * 60,
-    0
-  ) ?? 0;
-
-  const duration = navigation.route
-    ? navigation.route.durationSeconds + remainingStopDuration
-    : plan?.totalDurationSeconds;
+  const driveDuration = navigation.route?.durationSeconds ?? plan?.route.durationSeconds;
 
   function resetJourney() {
     if (planner.resetPlanner()) {
@@ -94,9 +86,13 @@ function Dashboard() {
 
           <TripSummary
             distanceMeters={navigation.route?.distanceMeters ?? plan?.route.distanceMeters}
-            durationSeconds={duration}
+            durationSeconds={driveDuration}
             stopCount={remainingStops?.length}
           />
+
+          {planner.routeNotice && (
+            <p className={styles.routeNotice} role="status">{planner.routeNotice}</p>
+          )}
 
           {(gps.error || navigation.error) && (
             <p className={styles.navigationError} role="alert">
@@ -113,7 +109,7 @@ function Dashboard() {
           {plan && planner.result?.planId && (
             <TripConfirmation
               plan={plan}
-              loading={planner.confirming}
+              loading={planner.confirming || planner.loading}
               saved={!!planner.savedTrip}
               error={planner.confirmationError}
               onConfirm={planner.confirmTrip}

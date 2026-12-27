@@ -1,12 +1,4 @@
-import {
-  CheckCircle2,
-  MapPin,
-  Navigation,
-  Clock3,
-  LoaderCircle,
-  X,
-  Save
-} from "lucide-react";
+import {CheckCircle2, MapPin, Navigation, Clock3, LoaderCircle, X, Save} from "lucide-react";
 import type { TripPlan } from "../../types/plan";
 import styles from "./TripConfirmation.module.scss";
 
@@ -27,6 +19,10 @@ function TripConfirmation({
   onConfirm,
   onCancel
 }: TripConfirmationProps) {
+  const hasStops = plan.stops.length > 0;
+  const timeLabel = hasStops ? "Estimated total with stops" : "Estimated drive time";
+  const durationSeconds = hasStops ? plan.totalDurationSeconds : plan.route.durationSeconds;
+
   return (
     <section className={styles.confirmation}>
       <div className={styles.header}>
@@ -65,9 +61,7 @@ function TripConfirmation({
 
       <div className={styles.duration}>
         <Clock3 size={16} />
-        <span>
-          Estimated total time: {Math.ceil(plan.totalDurationSeconds / 60)} min
-        </span>
+        <span>{timeLabel}: {Math.ceil(durationSeconds / 60)} min</span>
       </div>
 
       {error && <p className={styles.error} role="alert">{error}</p>}

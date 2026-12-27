@@ -19,6 +19,7 @@ export function useTripPlanner() {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [confirmationError, setConfirmationError] = useState("");
+  const [routeNotice, setRouteNotice] = useState("");
   const requestVersion = useRef(0);
   const requestPending = useRef(false);
   const confirmationPending = useRef(false);
@@ -39,17 +40,24 @@ export function useTripPlanner() {
     setLoading(true);
     setError("");
     setConfirmationError("");
-    setSavedTrip(null);
-    setResult(null);
+    const hasPreviousRoute = !!result?.plan;
+    const previousRouteNotice = hasPreviousRoute ? "Showing your previous route. No new route was calculated." : "";
+    setRouteNotice(hasPreviousRoute ? "Showing your previous route while planning the new trip." : "");
 
     try {
       const response = await operation();
 
       if (version !== requestVersion.current) return;
 
-      setResult(response);
+      if (response.plan && (response.status === "confirmation_required" || response.status === "success")) {
+        setResult(response);
+        setSavedTrip(null);
+        setRouteNotice("");
+      } else {
+        setRouteNotice(previousRouteNotice);
+      }
 
-      if (isAI) {
+      if (isAI && response.sessionId) {
         setSessionId(response.sessionId);
       }
 
@@ -63,6 +71,7 @@ export function useTripPlanner() {
     } catch (error) {
       if (version !== requestVersion.current) return;
 
+      setRouteNotice(previousRouteNotice);
       setError(getErrorMessage(error));
     } finally {
       if (version === requestVersion.current) {
@@ -131,6 +140,7 @@ export function useTripPlanner() {
     try {
       await cancelPlan(result.planId);
       setResult(null);
+      setRouteNotice("");
     } catch (error) {
       setConfirmationError(getErrorMessage(error));
     } finally {
@@ -153,6 +163,7 @@ export function useTripPlanner() {
     setConfirming(false);
     setError("");
     setConfirmationError("");
+    setRouteNotice("");
 
     return true;
   }
@@ -165,6 +176,7 @@ export function useTripPlanner() {
     confirming,
     error,
     confirmationError,
+    routeNotice,
     sendMessage,
     planManually,
     confirmTrip,
