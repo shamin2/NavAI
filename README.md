@@ -1,38 +1,40 @@
 # NavAI
 
-**A driving trip planner that turns a conversation into a route you can review, adjust, and save.**
+**A driving trip planner that turns a conversation into a route you can review and save.**
 
-NavAI gives you two ways to plan a drive. Describe the trip in your own words and let **Smart Planning** help find places along the way, or use **Manual Planning** to choose your starting point and destination yourself. Both flows show the route on a map and let you review it before saving.
+Use **Smart Planning** to describe a trip and find stops along the way, or **Manual Planning** to choose your starting point and destination yourself. Both modes show a route on the map and let you confirm it before saving.
 
-[Smart Planning](#smart-planning) · [Manual Planning](#manual-planning) · [Local setup](#local-setup) · [Challenges](#challenges-from-the-build)
+[Smart Planning](#smart-planning) · [Manual Planning](#manual-planning) · [Improvements since submission](#improvements-since-submission) · [Local setup](#local-setup) · [Testing](#testing)
 
 ## Smart Planning
 
-Smart Planning is useful when you know where you want to go but haven’t picked every stop.
+> Plan a drive from Memorial University to Avalon Mall in St. John’s. Find a gas station and a coffee shop along the way.
 
-> “Plan a drive from Memorial University to Avalon Mall in St. John’s. Find a gas station and a coffee shop along the way.”
-
-1. **Describe your trip.** Gemini interprets the request and asks a follow-up question if it needs more information.
-2. **Find real places.** NavAI looks up the starting point, destination, and requested stops. It can also load relevant saved preferences, such as your fuel type.
-3. **Review the route.** The map shows the planned route and each stop. The summary separates estimated driving time from total trip time, which includes the estimated time spent at stops.
-4. **Confirm or discard.** The plan stays pending until you confirm it. Confirmed trips appear in your journey history, where you can revisit or delete them.
+1. **Describe your trip.** Gemini interprets the request and can ask a follow-up question if it needs more information.
+2. **Find real places.** NavAI looks up the starting point, destination, and requested stops. It can load relevant saved preferences, such as your fuel type.
+3. **Review the route.** The dashboard shows the estimated driving time. The trip review includes the time spent at stops.
+4. **Confirm or discard.** Confirmed trips appear in Journey History, where you can revisit or delete them.
 
 ## Manual Planning
 
-Manual Planning is useful when you already know your starting point and destination, or when the AI planner is temporarily unavailable.
+1. **Choose a starting point.** Search by name or address, or use your current location with browser permission.
+2. **Choose a destination.** Search for the place and select the matching result.
+3. **Calculate and review the route.** Check the map, distance, and driving estimate. Confirm the trip to save it.
 
-1. **Choose a starting point.** Search by name or address and select a matching result. You can also use your current location if you grant browser permission.
-2. **Choose a destination.** Search for the place and select the result you want.
-3. **Calculate the route.** NavAI displays the driving route, distance, and estimated travel time.
-4. **Review and save.** Check the map and confirm the trip to add it to your history.
+Manual Planning uses the mapping providers directly and remains available if Gemini times out.
 
-Manual Planning works without a Gemini response. It still uses the mapping services to find places and calculate the route.
+## Improvements Since Submission
 
-## How it works
+- **Clearer travel estimates.** The dashboard now shows driving time separately from time spent at stops. In one live test, the drive from Avalon Mall to Memorial University showed **10 minutes of driving** and **30 minutes total** after adding coffee and gas stops.
+- **Keep the last route when a new request fails.** The previous route stays visible with a notice while a new trip is being planned. A successful request replaces it. A timeout leaves it available.
+- **More time for multi-stop requests.** I increased the overall Smart Planning timeout from **10 to 15 seconds** and updated the prompt to request independent stop searches together. The airport-to-Village trip succeeded on retest after those changes.
+- **Better timeout diagnostics and coverage.** Optional timing logs show how long Gemini calls, place searches, and route calculation take. A new Playwright test verifies that the previous route survives a simulated timeout and can be replaced by the next successful request.
 
-Gemini interprets the request and proposes tool calls. The Express backend checks those calls and looks up places through mapping providers. OSRM calculates the driving route using verified coordinates. The backend adds stop-time estimates and saves the trip to PostgreSQL when the user confirms it.
+## How It Works
 
-Trip history and preferences are managed separately. You can edit or delete a preference without removing a saved trip. Short-lived conversation context helps the planner handle follow-up answers, while preferences stay available for future journeys.
+Gemini proposes tool calls for the trip. The Express backend validates them, looks up places through mapping providers, and sends verified coordinates to OSRM for routing. The trip and its stops are saved to PostgreSQL after confirmation.
+
+Conversation context helps with follow-up questions. Saved preferences are stored separately and can be edited or deleted.
 
 | Layer | Technology |
 | --- | --- |
@@ -40,31 +42,89 @@ Trip history and preferences are managed separately. You can edit or delete a pr
 | Backend | Node.js, Express, TypeScript, PostgreSQL |
 | AI | Google Gemini with function calling and structured responses |
 | Mapping | Nominatim for address search, Geoapify for nearby places, OSRM for driving routes |
-| Testing | Vitest and Supertest |
+| Testing | Vitest, Supertest, Playwright |
 
-## Local setup
+## Local Setup
+
+You’ll need Node.js, npm, a running PostgreSQL instance, and API keys for Gemini and Geoapify.
+
+### 1
+
+Replace your root `README.md` with this version. I kept your Smart and Manual Planning walkthroughs, replaced **Challenges from the build** with **Improvements Since Submission**, and fixed the Markdown links and setup commands. I credited Codex and Claude for development assistance and left out any changes we haven’t verified on your Mac.
+
+````markdown
+# NavAI
+
+**A driving trip planner that turns a conversation into a route you can review and save.**
+
+Use **Smart Planning** to describe a trip in your own words and find stops along the way, or use **Manual Planning** to pick your starting point and destination directly. Both modes show a map preview before you decide whether to save the trip.
+
+[Smart Planning](#smart-planning) · [Manual Planning](#manual-planning) · [Improvements Since Submission](#improvements-since-submission) · [Local Setup](#local-setup) · [Testing](#testing)
+
+## Smart Planning
+
+> Plan a drive from Memorial University to Avalon Mall in St. John’s. Find a gas station and a coffee shop along the way.
+
+1. **Describe your trip.** NavAI interprets your request and asks a follow-up question when it needs more information.
+2. **Find places.** The planner looks up the starting point, destination, and requested stops. It can use relevant saved preferences, such as fuel type.
+3. **Review the route.** The dashboard shows the estimated driving time. The trip review shows the stops and the estimated total with stops included.
+4. **Confirm or discard.** Confirmed trips appear in Journey History, where you can revisit or delete them.
+
+## Manual Planning
+
+1. Search for a starting point and select a result, or use your current location with browser permission.
+2. Search for and select your destination.
+3. Calculate the route, review it on the map, and confirm it if you want to save it.
+
+Manual Planning uses the mapping services directly, so it’s available when the AI planner times out.
+
+## Improvements Since Submission
+
+These updates were made after the original assessment submission.
+
+| Improvement | What changed |
+| --- | --- |
+| **Clearer trip times** | The dashboard shows driving time, and the trip review includes estimated time at stops. In the Avalon Mall to Memorial University test, the app showed **10 minutes driving** and **30 minutes total**. |
+| **Previous route stays visible** | Starting another request keeps the previous route on screen with a notice. If the request times out, the old route stays available until a new route is ready. |
+| **Multi-stop planning** | I increased the overall planning timeout from **10 to 15 seconds** and updated the prompt to request independent stop searches in the same round. The airport-to-Village trip that previously timed out succeeded on retest. |
+| **Testing and diagnostics** | I added optional timing logs for the planning steps and a Playwright test that checks a successful trip, a simulated timeout on the next request, and a successful replacement route. |
+
+## How It Works
+
+Gemini interprets Smart Planning requests and proposes tool calls. The Express backend validates those calls and looks up places with the mapping providers. OSRM calculates the route using verified coordinates. Confirming the preview saves the trip and its stops to PostgreSQL.
+
+Saved preferences belong to the user and are managed separately from trip history. The user can edit or delete preferences, while short-lived conversation context helps with follow-up questions.
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, SCSS, Leaflet |
+| Backend | Node.js, Express, TypeScript, PostgreSQL |
+| AI | Gemini with function calling and structured responses |
+| Mapping | Nominatim for address search, Geoapify for nearby places, OSRM for driving routes |
+| Testing | Vitest, Supertest, Playwright |
+
+## Local Setup
 
 You’ll need Node.js, npm, a running PostgreSQL instance, and API keys for Gemini and Geoapify.
 
 ### 1. Set up PostgreSQL
 
-From the project root, create the local database and locate the SQL schema. Skip `createdb` if `navai` already exists.
+From the project root, create the database and apply the schema. Skip `createdb` if `navai` already exists.
 
 ```bash
 createdb navai
-find . -name schema.sql -not -path '*/node_modules/*'
+psql -v ON_ERROR_STOP=1 -d navai -f backend/database/schema.sql
 ```
 
-Replace `path/to/schema.sql` with the path returned above. If you already have a demo user, reuse that user’s ID instead of inserting a new row.
+Create a demo user and copy the returned ID. If you already have a demo user, reuse its ID.
 
 ```bash
-psql -v ON_ERROR_STOP=1 -d navai -f path/to/schema.sql
 psql -d navai -c "INSERT INTO users (name) VALUES ('Demo User') RETURNING id;"
 ```
 
 ### 2. Configure the backend
 
-Create `backend/.env`. Set the PostgreSQL username and password for your machine, then paste the ID returned by the previous command into `DEMO_USER_ID`.
+Create `backend/.env` and replace the placeholders with your local settings.
 
 ```dotenv
 PORT=5001
@@ -82,7 +142,7 @@ GEMINI_MODEL=gemini-3.1-flash-lite
 GEOAPIFY_API_KEY=your_geoapify_key
 ```
 
-Keep `.env` and real API keys out of Git.
+Set `DB_PASSWORD` if your local PostgreSQL setup requires one. Keep `.env` and real API keys out of Git.
 
 ### 3. Run the app
 
@@ -104,37 +164,36 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). You can check the backend at [http://localhost:5001/api/health](http://localhost:5001/api/health).
+Open [NavAI](http://localhost:5173). You can check the backend at [http://localhost:5001/api/health](http://localhost:5001/api/health).
 
-## Challenges from the build
+## Testing
 
-- **Nearby search was the hardest mapping piece to get reliable.** Google Maps billing blocked the initial setup. Overpass later returned connection errors and sometimes sent an HTML error page with a `200` status. I switched nearby search to Geoapify and verified fuel and café results directly. The map adapter let me make that change without rewriting the trip planner.
-- **Gemini sometimes found the right places and still returned an incomplete plan.** I tightened the response schema and added backend checks for required fields, place IDs, and stop categories. I also bounded tool retries and kept manual planning available for timeouts.
-- **Multi-stop trips took longer than simple routes.** I ran independent tool calls in small parallel batches, reused repeated lookups, and removed an extra model call when the agent could finalize the plan directly. An early multi-stop request took **7.81 s**, and a later run took **4.69 s**. Those are two development observations, so actual response times will vary.
+**25 backend tests and 3 Playwright browser tests passed** in my development runs.
 
-## Testing and current scope
+- Run `npm test` from `backend` for the unit and API integration tests.
+- With both servers running, run `npx playwright test --headed` from `frontend`. If it’s your first Playwright run on the machine, run `npx playwright install chromium` first.
+- Run `npm run build` in each package to check the frontend and backend builds.
 
-Run `npm test` from `backend`. All **25 automated tests** passed in my development run. Run `npm run build` in each package to check both builds.
+See [Testing and Evaluation](docs/EVALUATION.md) for observed results and pending checks.
 
-I tested a live fuel-and-coffee trip, manual route confirmation, trip history, preference editing and deletion, and the location-permission fallback. Live checks for preference-driven stop selection and off-route recalculation are still pending. NavAI runs as a local prototype with a shared demo user, and its travel times are estimates without live traffic.
+## Current Scope and Future Improvements
 
-## Project docs
+NavAI runs locally with a shared demo user. Driving times are estimates without live traffic. Multi-stop requests can still time out, and Manual Planning remains available as a fallback.
 
-- [Architecture and AI design](docs/ARCHITECTURE.md) — request flow, tools, data model, and design decisions.
-- [Security and privacy](docs/SECURITY.md) — what is stored, how keys are handled, and how confirmation works.
-- [Testing and evaluation](docs/EVALUATION.md) — expected results, observed results, and pending checks.
+Next, I’d verify off-route recalculation and preference-based stop selection in more live scenarios. I’d also compare stops by the extra driving time they add and let users swap or remove a stop without starting over.
 
-## Future Improvements
+## Project Docs
 
-- **Pick stops with smaller detours.** Compare how much driving time each gas station or café adds to the trip. A nearby stop can still send the driver in the wrong direction.
-- **Let users edit the route before saving.** Let someone swap a café, remove a stop, or change the stop order without starting over.
-- **Make rerouting easier to trust.** Test off-route recalculation in the browser and show what changed in the route and estimated arrival time.
-- **Explain when a preference affects the route.** Show why a charging station or another stop was selected, and say when a preference couldn’t be verified.
+- [Architecture and AI design](docs/ARCHITECTURE.md)
+- [Security and privacy](docs/SECURITY.md)
+- [Testing and evaluation](docs/EVALUATION.md)
 
 ## Author
 
 **Shamin Yasar**
 
-I built and integrated the app, configured the database and mapping providers, and tested the main flows in the browser and terminal. I used ChatGPT for help with design, implementation, debugging, and documentation.
+I developed and integrated NavAI, configured the database and external providers, and tested the main workflows. I used **Codex and Claude** to help with implementation, debugging, and documentation.
 
 [Portfolio](https://shamin-portfolio.netlify.app) · [Email](mailto:shaminyasar2001@gmail.com)
+
+Map data © OpenStreetMap contributors. Nearby places are provided by Geoapify and driving routes by OSRM.

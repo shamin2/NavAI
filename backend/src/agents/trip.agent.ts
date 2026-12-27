@@ -29,6 +29,17 @@ export async function planTrip(
 
   let toolCallCount = 0;
 
+  async function timeStage<T>(stage: string, run: () => Promise<T>) {
+    if (process.env.NAVAI_TRACE_TIMING !== "1") return run();
+    const start = Date.now();
+    console.info("[plan timing]", stage, "started");
+    try {
+      return await run();
+    } finally {
+      console.info("[plan timing]", stage, Date.now() - start, "ms");
+    }
+  }
+
   // Retrieve relevant persistent preferences
   const activePreferences = userId ? await getUserMemory(userId, message) : [];
   const memoryContext = getMemoryContext(activePreferences);
@@ -96,7 +107,7 @@ ${message}`
       throw new Error("Invalid or unverified trip plan");
     }
 
-    const result = await buildTripPlan(aiPlan, verifiedLocations);
+    const result = await timeStage("final route", () => buildTripPlan(aiPlan, verifiedLocations));
 
     signal?.throwIfAborted();
 
@@ -169,7 +180,8 @@ ${message}`
           throw new Error("Unverified route coordinates");
         }
 
-        const data = await executeMapTool(name, args);
+        const label = toolDeclarations.some(tool => tool.name === name) ? name : "unknown tool";
+        const data = await timeStage(label, () => executeMapTool(name, args));
 
         signal?.throwIfAborted();
 
@@ -221,11 +233,8 @@ ${message}`
   for (let i = 0; i < maximumIterations; i++) {
     signal?.throwIfAborted();
 
-    const response = await generateToolResponse(
-      contents,
-      toolDeclarations,
-      TRIP_SYSTEM_PROMPT,
-      signal
+    const response = await timeStage(`Gemini round ${i + 1}`, () =>
+      generateToolResponse(contents, toolDeclarations, TRIP_SYSTEM_PROMPT, signal)
     );
 
     signal?.throwIfAborted();
@@ -262,10 +271,8 @@ ${message}`
         }
       ];
 
-      const aiPlan = await generateStructuredResponse(
-        structuredContents,
-        TRIP_SYSTEM_PROMPT,
-        signal
+      const aiPlan = await timeStage("Gemini structured fallback", () =>
+        generateStructuredResponse(structuredContents, TRIP_SYSTEM_PROMPT, signal)
       );
 
       return finalizePlan(aiPlan);

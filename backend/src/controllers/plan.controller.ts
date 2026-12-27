@@ -78,7 +78,7 @@ router.post("/", async (req, res) => {
 
     const result = await withTimeout(
       signal => planTrip(messages.join("\n"), userId, signal),
-      10000
+      15000
     );
 
     result.sessionId = session.id;
